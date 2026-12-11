@@ -1,0 +1,268 @@
+---
+title: "County Contributions to the Texas Gubernatorial Vote Shift"
+author: "Jiahao Li"
+subtitle: "DATASCI 506 Final Project"
+format:
+  typst:
+    papersize: us-letter
+    fontsize: 11pt
+    margin:
+      x: 0.75in
+      y: 0.65in
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: run-analysis
+#| include: false
+options(texas.vote.report = TRUE)
+source("analysis.R", local = TRUE)
+votes_fmt <- scales::label_comma(accuracy = 1)
+pct_fmt <- scales::label_percent(accuracy = 0.1)
+gov <- governor_summary
+removed <- concentration[excluded_top_counties == 10L]
+red_both <- lead_summary[lead_group == "Republican both years"]
+flipped <- lead_summary[lead_group == "Republican to Democratic"]
+fit_all <- model_summary[1]
+fit_reduced <- model_summary[2]
+fmt2 <- function(x) sprintf("%.2f", x)
+travis <- comparison[county == "Travis"]
+reagan <- governor_ranks[county == "Reagan"]
+travis_rank <- governor_ranks[county == "Travis"]
+```
+
+## Research question and data
+
+Between 2022 and 2026, the Democratic candidate went from trailing to leading in the Texas governor’s race. Flipping the governor’s seat was a major victory for Texas Democrats, and looking at the county results helps explain how they won it. I wanted to know which counties contributed most to that change. I also wanted to see how much of the statewide shift came from changes in the Democratic share of the two-party vote and how much came from changes in the number of two-party votes. I used six other statewide races to see whether the shifts in the governor’s race followed a similar pattern.
+
+I used county results from CivicTexas for 2022 and the Texas Secretary of State’s county canvass PDF for 2026. I brought the two sources into a common format, then used R to standardize labels and aggregate 13,716 candidate-level records by county, office, and year. I checked that each race covered all 254 counties and that the county totals matched the published statewide totals for all 14 race-year combinations. All 54 candidate totals matched (Tables A9 and A10). Matching the two years by county and office gave me 1,778 paired observations.
+
+## Decomposition and statewide result
+
+Let $N_t$ be the total number of Democratic and Republican votes and $s_t$ the Democratic share of those votes in year $t$. The Democratic minus Republican vote margin is $M_t = N_t(2s_t-1)$. Using subscripts 1 and 2 for 2022 and 2026, I split the change in each county's margin into a share component and a volume component.
+
+$$
+M_2-M_1 =
+\underbrace{(N_1+N_2)(s_2-s_1)}_{\text{share component}}
++
+\underbrace{(s_1+s_2-1)(N_2-N_1)}_{\text{volume component}}.
+$$
+
+The statewide margin moved from a Republican lead of 883,443 votes to a Democratic lead of 712,561 votes. Of that 1,596,004-vote shift, 1,507,969 votes (94.5%) came from the share component and 88,035 came from the volume component. In Figure 1, Harris County made the largest net contribution at 291,062 votes, mostly through the share component. In Travis County, the volume component was larger than the share component.
+
+```{r}
+#| label: fig-county-contributions
+#| fig-cap: "Share and volume contributions in the ten counties with the largest absolute gubernatorial margin changes."
+#| fig-width: 7
+#| fig-height: 2.85
+#| out-width: 75%
+#| fig-align: center
+p + labs(title = NULL, subtitle = NULL)
+```
+
+{{< pagebreak >}}
+
+## Comparison across statewide offices
+
+For each county, I compared the change in the Democratic share of the two-party vote in the governor's race with the average change across the other six statewide races. In 227 of 254 counties, the share rose more in the governor's race than it did on average in the other six. The median difference was 1.22 percentage points. Harris, Dallas, Tarrant, and Travis were among the exceptions in Figure 2. In each of those counties, the share rose less in the governor's race than it did on average in the other six.
+
+```{r}
+#| label: fig-cross-office
+#| fig-cap: "Each point represents one county. The dashed line marks equal changes. The blue line is the fitted benchmark. Four large contributors are labeled."
+#| fig-width: 6.7
+#| fig-height: 4.3
+#| out-width: 76%
+#| fig-align: center
+p_comparison + labs(title = NULL, subtitle = NULL, caption = NULL)
+```
+
+## Statewide results by office
+
+The statewide Democratic minus Republican margin moved toward Democrats in all seven races. The railroad commissioner race had the largest shift at 1,862,412 votes. The governor's race ranked third at 1,596,004 votes, and the attorney general's race had the smallest shift at 1,419,355 votes. The share component was larger than the volume component in every race (Table A1).
+
+These statewide totals add up changes in votes across counties. Figure 2 compares changes in vote share within each county. Looking at both helps explain how the governor's race could have a larger gain than the comparison average in most counties while ranking third in the statewide shift measured in votes.
+
+## A linear benchmark for county shifts
+
+I fit a linear regression across all 254 counties and gave each county equal weight. The outcome was the change in Democratic share in the governor's race. The predictor was the average change in the other six races.
+
+{{< pagebreak >}}
+
+## Model results and sensitivity checks
+
+The fitted line in Figure 2 is
+
+$$
+\widehat{y}_i = 2.11 + 0.90x_i,
+$$
+
+where $x_i$ is the average change in Democratic vote share across the six comparison races in county $i$, and $\widehat{y}_i$ is the fitted change in the governor's race. Both are measured in percentage points. Table A4 gives the coefficients for the full sample and for the fit after excluding the ten largest contributors.
+
+A one-percentage-point larger average gain in those races was associated with a 0.90-percentage-point larger gain in the governor's race. The model explained 81.5% of the variation across counties.
+
+I left out one comparison race at a time and fit the model again. Across the six fits, the slope ranged from 0.88 to 0.91. Depending on which race I left out, 220 to 232 counties had a larger gain in the governor's race than in the remaining races on average. I also calculated the Democratic share using votes for all candidates. The number of counties above their comparison average fell from 227 to 223. The slope was 0.91 after I removed the ten counties that contributed the most to the statewide margin shift. It was 0.88 after I removed the ten counties with the highest Cook's distances. The slope changed by only 0.02 from the full fit after I removed the most influential counties. Tables A5 to A7 show the results.
+
+## Which counties contributed?
+
+The ten counties that contributed the most accounted for 64.3% of the statewide shift. The remaining 244 counties still shifted the margin by 569,472 votes toward Democrats. Among those counties, the share component added 713,211 votes to the Democratic margin, and the volume component reduced it by 143,739 votes (Table A2).
+
+The 217 counties where Republicans led in both years contributed 371,302 votes, or 23.3% of the statewide shift. The 18 counties that went from a Republican lead to a Democratic lead contributed 359,079 votes. Adding the counties that kept the same leading party gives 77.5% of the statewide shift (Table A3).
+
+The ranking also depends on whether I compare counties by votes or by percentage points. Travis ranked fifth in net margin change, with 73,411 votes, even though its Democratic share rose by only 2.83 percentage points, ranking 253rd. In Reagan County, the Democratic share rose by 16.47 percentage points and the margin changed by 243 votes. A small shift in a county with many votes can make a large difference to the statewide total.
+
+## Conclusion
+
+Changes in the Democratic share of the two-party vote accounted for most of the statewide margin shift. Harris County contributed the most, and counties that Republicans carried in both elections also moved the statewide margin toward Democrats. The county totals show where the margin changed. Finding out whether individual voters switched parties or different people voted in the two elections would require individual-level data.
+
+{{< pagebreak >}}
+
+## Appendix
+
+```{r}
+#| label: appendix-tables
+#| results: asis
+office_titles <- tools::toTitleCase(gsub("-", " ", statewide$office))
+table_a1 <- statewide[, .(
+  Office = office_titles,
+  `Net change` = votes_fmt(margin_change),
+  `Share component` = votes_fmt(share_effect),
+  `Volume component` = votes_fmt(volume_effect)
+)]
+table_a2 <- concentration[, .(
+  Excluded = excluded_top_counties,
+  Retained = counties_remaining,
+  `Net change` = votes_fmt(net_margin_change),
+  `Share component` = votes_fmt(share_effect),
+  `Volume component` = votes_fmt(volume_effect)
+)]
+table_a3 <- lead_summary[, .(
+  `County lead` = lead_group,
+  Counties = counties,
+  `Net change` = votes_fmt(net_margin_change),
+  `Share component` = votes_fmt(share_effect),
+  `Volume component` = votes_fmt(volume_effect),
+  `Net shift` = pct_fmt(pct_of_statewide_net_shift / 100)
+)]
+cat("\n\n**Table A1. Statewide decomposition by office.**\n\n")
+print(knitr::kable(table_a1, format = "pipe", align = "lrrr"))
+cat("\n\n**Table A2. Gubernatorial shift after excluding top positive contributors.**\n\n")
+print(knitr::kable(table_a2, format = "pipe", align = "rrrrr"))
+cat("\n\n**Table A3. Gubernatorial shift by county two-party lead.**\n\n")
+print(knitr::kable(table_a3, format = "pipe", align = "lrrrrr"))
+table_a4 <- model_summary[, .(
+  Sample = sample, Counties = counties, Intercept = fmt2(intercept),
+  Slope = fmt2(slope), R2 = fmt2(r_squared)
+)]
+cat("\n\n**Table A4. Linear benchmark and sensitivity check**\n\n")
+print(knitr::kable(table_a4, format = "pipe", align = "lrrrr"))
+```
+
+The components are rounded to the nearest vote. No county was tied in either year or switched from a Democratic to a Republican two-party lead.
+
+{{< pagebreak >}}
+
+## Appendix continued
+
+```{r}
+#| label: appendix-sensitivity
+#| results: asis
+read_result <- function(name) {
+  fread(file.path("expanded-results", paste0(name, ".csv")))
+}
+
+print_table <- function(title, rows, align) {
+  cat("\n\n**", title, "**\n\n", sep = "")
+  print(knitr::kable(rows, format = "pipe", align = align))
+  cat("\n\n")
+}
+
+office_label <- function(x) tools::toTitleCase(gsub("-", " ", x))
+
+office_checks <- read_result("leave_one_office_out")
+print_table("Table A5. Removing one comparison race at a time", office_checks[, .(
+  "Race omitted" = office_label(omitted_office),
+  Above = governor_above, Below = governor_below,
+  "Median gap (pp)" = fmt2(median_gap_pp), Slope = fmt2(slope),
+  R2 = sprintf("%.3f", r_squared)
+)], "lrrrrr")
+
+denominator_checks <- read_result("benchmark_by_denominator")
+print_table("Table A6. Share changes using two vote denominators", denominator_checks[, .(
+  Denominator = sample, Above = governor_above, Below = governor_below,
+  "Median gap (pp)" = fmt2(median_gap_pp),
+  Slope = sprintf("%.3f", slope), R2 = sprintf("%.3f", r_squared)
+)], "lrrrrr")
+
+influence_checks <- read_result("influence_refits")
+print_table("Table A7. Sensitivity to excluding counties", influence_checks[, .(
+  Sample = sample, Counties = counties, Intercept = fmt2(intercept),
+  Slope = sprintf("%.3f", slope), R2 = sprintf("%.3f", r_squared)
+)], "lrrrr")
+
+raw_audit_path <- file.path("expanded-results", "raw_inputs_audit.csv")
+if (!file.exists(raw_audit_path)) {
+  raw_audit_path <- file.path("data", "raw_inputs_audit.csv")
+}
+raw_checks <- fread(raw_audit_path)
+print_table("Table A8. Rebuilding the input files", raw_checks[, .(
+  Input = c("County candidate returns", "Statewide reconciliation"),
+  "Saved rows" = saved_rows, "Rebuilt rows" = rebuilt_rows,
+  Match = ifelse(matches, "Yes", "No")
+)], "lrrl")
+```
+
+In Tables A5 and A6, above and below count counties where the governor's change was above or below the comparison mean. There were no ties.
+
+{{< pagebreak >}}
+
+## Appendix continued
+
+```{r}
+#| label: appendix-candidate-audit-2022
+#| results: asis
+audit <- read_result("candidate_audit")
+candidate_rows <- function(election_year) {
+  audit[year == election_year, .(
+    Office = office_label(office), Candidate = candidate, Party = party,
+    "County sum" = votes_fmt(calculated_votes),
+    Published = votes_fmt(published_votes), Difference = vote_difference
+  )]
+}
+
+print_table("Table A9. Candidate-level vote reconciliation, 2022",
+            candidate_rows(2022L), "lllrrr")
+```
+
+{{< pagebreak >}}
+
+## Appendix continued
+
+```{r}
+#| label: appendix-candidate-audit-2026
+#| results: asis
+print_table("Table A10. Candidate-level vote reconciliation, 2026",
+            candidate_rows(2026L), "lllrrr")
+```
+
+{{< pagebreak >}}
+
+## Appendix continued
+
+```{r}
+#| label: fig-county-influence
+#| fig-cap: "The ten counties with the highest Cook's distances. The dashed line marks 4/254."
+#| out-width: 65%
+#| fig-align: center
+knitr::include_graphics(file.path("expanded-results", "county_model_influence.png"))
+```
+
+### Data sources and reproducibility
+
+The 2022 returns are from [CivicTexas](https://civictexas.com/elections/results/2022-11-08-general/governor), which reproduces the Texas Secretary of State canvass workbooks. The 2026 returns are from the [Texas Secretary of State county canvass report](https://www.sos.texas.gov/sites/default/files/form-library/documents/county-by-county-canvass-report-nov-3-2026-general-elec.pdf). The companion R script (analysis_expanded.R) reproduces the results and saves the tables in expanded-results. It also uses extract_returns.py to rebuild the input CSVs when the original files are present.
+
+GitHub repository. [Texas gubernatorial vote shift](https://github.com/epter-png/texas-gubernatorial-vote-shift)
+
+AI assistance. OpenAI ChatGPT assisted with data searching, outline organization, and part of the code writing.
