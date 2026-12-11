@@ -9,11 +9,11 @@ Requirements: R, Quarto with Typst support, and the R packages data.table, ggplo
 From the repository root:
 
 ```sh
-Rscript analysis_expanded.R
+Rscript analysis.R
 quarto render report.qmd
 ```
 
-In RStudio, open analysis_expanded.R and choose **Source**, then open report.qmd and choose **Render**. The analysis writes the appendix inputs to expanded-results/. The two input CSVs are in data/. The shorter analysis.R provides the core objects used by the report.
+In RStudio, open analysis.R and choose **Source**, then open report.qmd and choose **Render**. The analysis writes the appendix inputs to expanded-results/. The two input CSVs are in data/. The report also runs analysis.R when rendered.
 
 ## Raw sources and optional rebuild
 
@@ -21,5 +21,5 @@ The 2022 county returns are from [CivicTexas](https://civictexas.com/elections/r
 
 The 2026 returns are from the [Texas Secretary of State's county canvass report](https://www.sos.texas.gov/elections/find-current-election-information). Save the county-by-county canvass PDF for the November 3, 2026 general election as raw/texas-2026-county-canvass.pdf.
 
-When raw/ exists, analysis_expanded.R uses Python and PyMuPDF to rebuild the CSVs in a temporary directory and compare them with the included inputs. The analysis can also run from the included CSVs.
+When raw/ exists, analysis.R uses Python and PyMuPDF to rebuild the CSVs in a temporary directory and compare them with the included inputs. The analysis can also run from the included CSVs.
 The data/raw_inputs_audit.csv file records the verified raw rebuild. When the original files are unavailable, the report uses this saved record for Table A8.

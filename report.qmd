@@ -261,7 +261,7 @@ knitr::include_graphics(file.path("expanded-results", "county_model_influence.pn
 
 ### Data sources and reproducibility
 
-The 2022 returns are from [CivicTexas](https://civictexas.com/elections/results/2022-11-08-general/governor), which reproduces the Texas Secretary of State canvass workbooks. The 2026 returns are from the [Texas Secretary of State county canvass report](https://www.sos.texas.gov/sites/default/files/form-library/documents/county-by-county-canvass-report-nov-3-2026-general-elec.pdf). The companion R script (analysis_expanded.R) reproduces the results and saves the tables in expanded-results. It also uses extract_returns.py to rebuild the input CSVs when the original files are present.
+The 2022 returns are from [CivicTexas](https://civictexas.com/elections/results/2022-11-08-general/governor), which reproduces the Texas Secretary of State canvass workbooks. The 2026 returns are from the [Texas Secretary of State county canvass report](https://www.sos.texas.gov/sites/default/files/form-library/documents/county-by-county-canvass-report-nov-3-2026-general-elec.pdf). The GitHub repository's analysis.R script reproduces the results and saves the tables in expanded-results. It also uses extract_returns.py to rebuild the input CSVs when the original files are present.
 
 GitHub repository. [Texas gubernatorial vote shift](https://github.com/epter-png/texas-gubernatorial-vote-shift)
 
